@@ -347,6 +347,9 @@ std::string format_oai_resp_sse(const json & data);
 // format Anthropic-style SSE with event types
 std::string format_anthropic_sse(const json & data);
 
+// re-format an x-anthropic-billing-header system prompt's cch section for prompt caching friendliness
+void normalize_anthropic_billing_header(std::string & system_text);
+
 bool is_valid_utf8(const std::string & str);
 
 //
