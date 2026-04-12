@@ -1433,6 +1433,8 @@ json convert_responses_to_chatcmpl(const json & response_body) {
     return chatcmpl_body;
 }
 
+// re-format an x-anthropic-billing-header system prompt's cch section for prompt caching friendliness
+void normalize_anthropic_billing_header(std::string & system_text);
 // Edits the cch section of an "x-anthropic-billing-header" system prompt.
 // Does nothing to any other prompt.
 //
