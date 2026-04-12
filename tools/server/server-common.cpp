@@ -1453,9 +1453,10 @@ json convert_anthropic_to_oai(const json & body) {
                         // The cch stamp is a whitebox end-to-end integrity hint. It's not meaningful as a
                         // system prompt data, particularly to llama.cpp, but its presence means the prefix
                         // cache will not get past it.
-                        size_t index_cch = system_text.rfind("cch=");
+                        const size_t header_prefix_length = strlen("x-anthropic-billing-header:");
+                        const size_t cch_length = 5;
+                        size_t index_cch = system_text.find("cch=", header_prefix_length);
                         size_t index_replace = index_cch + 4;
-                        size_t cch_length = 5;
                         if (index_cch != std::string::npos && index_replace + cch_length < system_text.length() && system_text[index_replace + cch_length] == ';') {
                             // only change this value if the cch still looks right.
                             for (size_t i = 0; i < cch_length; ++i) {
