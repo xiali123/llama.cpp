@@ -1452,7 +1452,11 @@ json convert_anthropic_to_oai(const json & body) {
                         // This is a claude message with a "cch=ef01a" attribute that breaks prefix caching.
                         // The cch stamp is a whitebox end-to-end integrity hint. It's not meaningful as a
                         // system prompt data, particularly to llama.cpp, but its presence means the prefix
-                        // cache will not get past it.
+                        // cache will not get past it: It changes on each request.
+                        //
+                        // Reference:      https://github.com/ggml-org/llama.cpp/pull/21793
+                        // Example header: x-anthropic-billing-header: cc_version=2.1.101.e51; cc_entrypoint=cli; cch=a5145;You are Claude Code, Anthropic's official CLI for Claude.
+                        //                                                                                            ^^^^^
                         const size_t header_prefix_length = strlen("x-anthropic-billing-header:");
                         const size_t cch_length = 5;
                         size_t index_cch = system_text.find("cch=", header_prefix_length);
