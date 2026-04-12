@@ -1447,11 +1447,28 @@ json convert_anthropic_to_oai(const json & body) {
         } else if (system_param.is_array()) {
             for (const auto & block : system_param) {
                 if (json_value(block, "type", std::string()) == "text") {
-                    system_content += json_value(block, "text", std::string());
+                    auto system_text = json_value(block, "text", std::string());
+                    if (system_text.rfind("x-anthropic-billing-header:", 0) == 0 ) {
+                        // This is a claude message with a "cch=ef01a" attribute that breaks prefix caching.
+                        // The cch stamp is a whitebox end-to-end integrity hint. It's not meaningful as a
+                        // system prompt data, particularly to llama.cpp, but its presence means the prefix
+                        // cache will not get past it.
+                        size_t index_cch = system_text.rfind("cch=");
+                        size_t index_replace = index_cch + 4;
+                        size_t cch_length = 5;
+                        if (index_cch != std::string::npos && index_replace + cch_length < system_text.length() && system_text[index_replace + cch_length] == ';') {
+                            // only change this value if the cch still looks right.
+                            for (size_t i = 0; i < cch_length; ++i) {
+                                system_text[index_replace + i] = 'f';
+                            }
+                        } else {
+                            LOG_ERR("anthropic string not as expected: %s", system_text.c_str());
+                        }
+                    }
+                    system_content += system_text;
                 }
             }
         }
-
         oai_messages.push_back({
             {"role", "system"},
             {"content", system_content}
