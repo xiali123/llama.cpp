@@ -227,11 +227,16 @@ static void ggml_check_sycl() try {
 #ifdef GGML_SYCL_SUPPORT_LEVEL_ZERO
         g_ggml_sycl_enable_level_zero = get_sycl_env("GGML_SYCL_ENABLE_LEVEL_ZERO", 1);
         if (g_ggml_sycl_enable_level_zero) {
-            // Verify all devices use the Level Zero backend before enabling L0 APIs
+            // Verify all GPU devices use the Level Zero backend before enabling L0 APIs
+            // Only check GPU devices — CPU devices use OpenCL backend and would
+            // incorrectly disable Level Zero for the GPUs that need it.
             for (unsigned int i = 0; i < dpct::dev_mgr::instance().device_count(); i++) {
                 auto & q = dpct::dev_mgr::instance().get_device(i).default_queue();
+                if (!q.get_device().is_gpu()) {
+                    continue;
+                }
                 if (q.get_backend() != sycl::backend::ext_oneapi_level_zero) {
-                    GGML_LOG_WARN("SYCL device %d does not use Level Zero backend, disabling Level Zero memory API\n", i);
+                    GGML_LOG_WARN("SYCL GPU device %d does not use Level Zero backend, disabling Level Zero memory API\n", i);
                     g_ggml_sycl_enable_level_zero = 0;
                     break;
                 }
@@ -3353,7 +3358,7 @@ static inline void * sycl_ext_malloc_device(dpct::queue_ptr stream, size_t size)
     // If async allocation extension is not available, use_async should always be false.
     GGML_ASSERT(!use_async);
 #endif
-    return sycl::malloc(size, *stream, sycl::usm::alloc::device);
+    return ggml_sycl_malloc_device(size, *stream);
 }
 
 static inline void sycl_ext_free(dpct::queue_ptr stream, void * ptr) {
@@ -3367,7 +3372,7 @@ static inline void sycl_ext_free(dpct::queue_ptr stream, void * ptr) {
     // If async allocation extension is not available, use_async should always be false.
     GGML_ASSERT(!use_async);
 #endif
-    sycl::free(ptr, *stream);
+    ggml_sycl_free_device(ptr, *stream);
 }
 
 static void reorder_qw_q4_0(uint8_t * data_device, const int ncols, const int nrows, size_t size, size_t offset,
