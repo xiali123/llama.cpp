@@ -149,6 +149,7 @@ add_library(llama
             models/t5-enc.cpp
             models/wavtokenizer-dec.cpp
             models/xverse.cpp
+            models/zamba2.cpp
             )
 
 set_target_properties(llama PROPERTIES
