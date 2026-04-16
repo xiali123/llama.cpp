@@ -3043,6 +3043,7 @@ server_context_meta server_context::get_meta() const {
         /* model_n_embd_inp       */ llama_model_n_embd(impl->model),
         /* model_n_params         */ llama_model_n_params(impl->model),
         /* model_size             */ llama_model_size(impl->model),
+        /* transcribe_preset      */ mtmd::get_prompt_preset(impl->mctx, mtmd::task_hint::transcribe),
     };
 }
 
@@ -3745,6 +3746,7 @@ void server_routes::init_routes() {
         std::vector<raw_buffer> files;
         json body = convert_transcriptions_to_chatcmpl(
             json::parse(req.body),
+            meta->transcribe_preset,
             req.files,
             files);
         SRV_DBG("%s\n", "Request converted: OpenAI Transcriptions -> OpenAI Chat Completions");
