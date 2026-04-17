@@ -138,8 +138,6 @@ struct mtmd_context {
     std::string aud_beg;
     std::string aud_end;
 
-    mtmd::prompt_preset transcribe_preset{"", "Transcribe audio to text"};
-
     // for llava-uhd style models, we need special tokens in-between slices
     // minicpmv calls them "slices", llama 4 calls them "tiles"
     mtmd_slice_tmpl slice_tmpl = MTMD_SLICE_TMPL_NONE;
@@ -486,7 +484,6 @@ struct mtmd_context {
             case PROJECTOR_TYPE_LFM2A:
                 {
                     audio_preproc = std::make_unique<mtmd_audio_preprocessor_conformer>(ctx_a);
-                    transcribe_preset = {"Perform ASR.", ""};
                 } break;
             case PROJECTOR_TYPE_GEMMA4A:
                 {
@@ -1411,19 +1408,3 @@ void mtmd_debug_preprocess_audio(mtmd_context * ctx, const std::vector<float> & 
         }
     }
 }
-
-namespace mtmd {
-
-prompt_preset get_prompt_preset(const mtmd_context * ctx, task_hint task) {
-    if (ctx == nullptr) {
-        return {};
-    }
-
-    switch (task) {
-        case task_hint::transcribe:
-            return ctx->transcribe_preset;
-    }
-    return {};
-}
-
-} // namespace mtmd

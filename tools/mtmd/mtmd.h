@@ -323,19 +323,6 @@ struct input_chunks {
     }
 };
 
-// future: caption, ocr, ...
-enum class task_hint {
-    transcribe,
-};
-
-struct prompt_preset {
-    std::string system;
-    std::string user;
-};
-
-// return projector's preset for the given task or empty strings
-prompt_preset get_prompt_preset(const mtmd_context * ctx, task_hint task);
-
 } // namespace mtmd
 
 #endif
