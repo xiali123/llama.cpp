@@ -180,6 +180,30 @@ struct decode_embd_batch {
         }
     }
 
+    void set_position_xdrope_2d(llama_pos pos_0, const std::vector<mtmd_decoder_pos> & rel_pos, llama_seq_id seq_id) {
+        GGML_ASSERT(n_pos_per_embd == 4);
+        GGML_ASSERT(!rel_pos.empty() && (int32_t)rel_pos.size() == batch.n_tokens);
+        seq_id_0[0] = seq_id;
+        for (int32_t i = 0; i < batch.n_tokens; i++) {
+            if (i == 0 || i == batch.n_tokens - 1) {
+                pos[i                     ] = pos_0 + rel_pos[i].t;
+                pos[i + batch.n_tokens    ] = pos_0 + rel_pos[i].x;
+                pos[i + batch.n_tokens * 2] = pos_0 + rel_pos[i].y;
+                pos[i + batch.n_tokens * 3] = pos_0 + rel_pos[i].z;
+            } else {
+                pos[i                     ] = pos_0 + rel_pos[i].t;
+                pos[i + batch.n_tokens    ] = rel_pos[i].x;
+                pos[i + batch.n_tokens * 2] = rel_pos[i].y;
+                pos[i + batch.n_tokens * 3] = rel_pos[i].z;
+            }
+        }
+        for (int j = 0; j < batch.n_tokens; j++) {
+            batch.n_seq_id[j] = 1;
+            batch.seq_id  [j] = seq_id_0.data();
+            batch.logits  [j] = false;
+        }
+    }
+
     // M-RoPE for audio
     void set_position_mrope_1d(llama_pos pos_0, llama_seq_id seq_id) {
         GGML_ASSERT(n_pos_per_embd == 4);
@@ -252,7 +276,7 @@ int32_t mtmd_helper_decode_image_chunk(
 
     const llama_model * model = llama_get_model(lctx);
     int n_mmproj_embd = llama_model_n_embd_inp(model);
-    int n_pos_per_embd = mtmd_decode_use_mrope(ctx) ? 4 : 1;
+    int n_pos_per_embd = (mtmd_decode_use_mrope(ctx) || mtmd_decode_use_xdrope(ctx)) ? 4 : 1;
 
     int32_t n_tokens = mtmd_input_chunk_get_n_tokens(chunk);
     int32_t i_batch = 0;
@@ -272,6 +296,20 @@ int32_t mtmd_helper_decode_image_chunk(
             batch_embd.set_position_mrope_2d(n_past, rel_pos, seq_id);
         } else if (chunk_type == MTMD_INPUT_CHUNK_TYPE_AUDIO) {
             batch_embd.set_position_mrope_1d(n_past, seq_id);
+        } else {
+            GGML_ABORT("invalid chunk type for M-RoPE");
+        }
+    } else if (mtmd_decode_use_xdrope(ctx)) {
+        if (chunk_type == MTMD_INPUT_CHUNK_TYPE_IMAGE) {
+            const auto image_tokens = mtmd_input_chunk_get_tokens_image(chunk);
+            if (!image_tokens) {
+                LOG_ERR("failed to decode chunk: image tokens are null\n");
+                return -1;
+            }
+            const auto n_tokens = mtmd_image_tokens_get_n_tokens(image_tokens);
+            std::vector<mtmd_decoder_pos> rel_pos(n_tokens);
+            mtmd_helper_image_get_decoder_pos(image_tokens, rel_pos.data());
+            batch_embd.set_position_xdrope_2d(n_past, rel_pos, seq_id);
         } else {
             GGML_ABORT("invalid chunk type for M-RoPE");
         }
