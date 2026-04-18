@@ -54,6 +54,8 @@ static std::string server_model_status_to_string(server_model_status status) {
     }
 }
 
+using device_memory_map = std::map<ggml_backend_dev_t, size_t>;
+
 struct server_model_meta {
     common_preset preset;
     std::string name;
@@ -62,6 +64,7 @@ struct server_model_meta {
     int port = 0;
     server_model_status status = SERVER_MODEL_STATUS_UNLOADED;
     int64_t last_used = 0; // for LRU unloading
+    device_memory_map dmm_req; // bytes required per device
     std::vector<std::string> args; // args passed to the model instance, will be populated by render_args()
     int exit_code = 0; // exit code of the model instance process (only valid if status == FAILED)
     int stop_timeout = 0; // seconds to wait before force-killing the model instance during shutdown
@@ -107,13 +110,21 @@ private:
     std::vector<std::string> base_env;
     common_preset base_preset; // base preset from llama-server CLI args
 
+    // available memory per device
+    device_memory_map dmm_available;
+
     void update_meta(const std::string & name, const server_model_meta & meta);
 
     // unload least recently used models if the limit is reached
-    void unload_lru();
+    void unload_lru(const device_memory_map & dmm_req);
 
     // not thread-safe, caller must hold mutex
     void add_model(server_model_meta && meta);
+
+    // return number of devices where the memory limit would be exceeded
+    // return 0 if the new model would fit on all devices
+    // not thread-safe, caller must hold mutex
+    int can_fit(const device_memory_map & dmm_req) const;
 
 public:
     server_models(const common_params & params, int argc, char ** argv);
