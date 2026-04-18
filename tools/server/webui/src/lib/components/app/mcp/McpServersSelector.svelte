@@ -2,9 +2,11 @@
 	import { Settings } from '@lucide/svelte';
 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
 	import { Switch } from '$lib/components/ui/switch';
+	import * as Tooltip from '$lib/components/ui/tooltip';
 	import { DropdownMenuSearchable, McpActiveServersAvatars } from '$lib/components/app';
 	import { conversationsStore } from '$lib/stores/conversations.svelte';
 	import { mcpStore } from '$lib/stores/mcp.svelte';
+	import { toolsStore } from '$lib/stores/tools.svelte';
 	import { HealthCheckStatus } from '$lib/enums';
 	import type { MCPServerSettingsEntry } from '$lib/types';
 
@@ -62,11 +64,15 @@
 	}
 
 	async function toggleServerForChat(serverId: string) {
+		const wasEnabled = conversationsStore.isMcpServerEnabledForChat(serverId);
 		await conversationsStore.toggleMcpServerForChat(serverId);
+		if (!wasEnabled) {
+			toolsStore.enableAllToolsForServer(serverId);
+		}
 	}
 </script>
 
-{#if hasMcpServers && hasEnabledMcpServers && mcpFavicons.length > 0}
+{#if hasMcpServers}
 	<DropdownMenu.Root
 		onOpenChange={(open) => {
 			if (!open) {
@@ -84,11 +90,13 @@
 		>
 			<button
 				type="button"
-				class="inline-flex cursor-pointer items-center rounded-sm py-1 disabled:cursor-not-allowed disabled:opacity-60"
+				class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm py-1 disabled:cursor-not-allowed disabled:opacity-60"
 				{disabled}
 				aria-label="MCP Servers"
 			>
-				<McpActiveServersAvatars class={className} />
+				{#if hasEnabledMcpServers && mcpFavicons.length > 0}
+					<McpActiveServersAvatars class={className} />
+				{/if}
 			</button>
 		</DropdownMenu.Trigger>
 
@@ -134,12 +142,19 @@
 								{/if}
 							</div>
 
-							<Switch
-								checked={isEnabledForChat}
-								disabled={hasError}
-								onclick={(e: MouseEvent) => e.stopPropagation()}
-								onCheckedChange={() => toggleServerForChat(server.id)}
-							/>
+							<Tooltip.Root>
+								<Tooltip.Trigger>
+									<Switch
+										checked={isEnabledForChat}
+										disabled={hasError}
+										onclick={(e: MouseEvent) => e.stopPropagation()}
+										onCheckedChange={() => toggleServerForChat(server.id)}
+									/>
+								</Tooltip.Trigger>
+								<Tooltip.Content>
+									<p>{isEnabledForChat ? 'Disable' : 'Enable'} {getServerLabel(server)}</p>
+								</Tooltip.Content>
+							</Tooltip.Root>
 						</button>
 					{/each}
 				</div>

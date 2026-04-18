@@ -124,7 +124,7 @@ export { default as ChatAttachmentsViewAll } from './ChatAttachments/ChatAttachm
  * **Architecture:**
  * - Composes ChatFormTextarea, ChatFormActions, and ChatFormPromptPicker
  * - Manages file upload state via `uploadedFiles` bindable prop
- * - Integrates with ModelsSelector for model selection in router mode
+ * - Integrates with ModelsSelectorDropdown for model selection in router mode
  * - Communicates with parent via callbacks (onSubmit, onFilesAdd, onStop, etc.)
  *
  * **Input Handling:**
@@ -547,7 +547,7 @@ export { default as ChatMessageEditForm } from './ChatMessages/ChatMessageEditFo
  * and server state. Used as the main content area in chat routes.
  *
  * **Architecture:**
- * - Composes ChatMessages, ChatScreenForm, ChatScreenHeader, and dialogs
+ * - Composes ChatMessages, ChatScreenForm, and dialogs
  * - Manages auto-scroll via `createAutoScrollController()` hook
  * - Handles file upload pipeline (validation → processing → state update)
  * - Integrates with serverStore for loading/error/warning states
@@ -601,13 +601,6 @@ export { default as ChatScreenDragOverlay } from './ChatScreen/ChatScreenDragOve
  * the visual container styling for the input area.
  */
 export { default as ChatScreenForm } from './ChatScreen/ChatScreenForm.svelte';
-
-/**
- * Header bar for chat screen. Displays conversation title (or "New Chat"),
- * model selector (in router mode), and action buttons (delete conversation).
- * Sticky positioned at the top of the chat area.
- */
-export { default as ChatScreenHeader } from './ChatScreen/ChatScreenHeader.svelte';
 
 /**
  * Processing info display during generation. Shows real-time statistics:
@@ -683,7 +676,7 @@ export { default as ChatScreenProcessingInfo } from './ChatScreen/ChatScreenProc
  * />
  * ```
  */
-export { default as ChatSettings } from './ChatSettings/ChatSettings.svelte';
+export { default as ChatSettings } from '../settings/SettingsChat.svelte';
 
 /**
  * Footer with save/cancel buttons for settings panel. Positioned at bottom
@@ -704,7 +697,7 @@ export { default as ChatSettingsFields } from './ChatSettings/ChatSettingsFields
  * to export all conversations as JSON file and import from JSON file.
  * Handles file download/upload and data validation.
  */
-export { default as ChatSettingsImportExportTab } from './ChatSettings/ChatSettingsImportExportTab.svelte';
+export { default as ChatSettingsImportExportTab } from '../settings/SettingsImportExport.svelte';
 
 /**
  * Badge indicating parameter source for sampling settings. Shows one of:
@@ -714,6 +707,15 @@ export { default as ChatSettingsImportExportTab } from './ChatSettings/ChatSetti
  * Updates in real-time as user types to show immediate feedback.
  */
 export { default as ChatSettingsParameterSourceIndicator } from './ChatSettings/ChatSettingsParameterSourceIndicator.svelte';
+
+/**
+ * **ChatSettingsToolsTab** - Tools configuration tab for chat settings
+ *
+ * Displays available tools grouped by source (built-in, MCP, custom) with
+ * toggles to enable/disable individual tools and tool groups. Shows MCP
+ * server favicons and permission management controls.
+ */
+export { default as ChatSettingsToolsTab } from './ChatSettings/ChatSettingsToolsTab.svelte';
 
 /**
  *

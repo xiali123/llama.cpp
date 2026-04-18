@@ -13,7 +13,7 @@ export {
 } from './chat-actions.context';
 
 export {
-	getChatSettingsDialogContext,
-	setChatSettingsDialogContext,
-	type ChatSettingsDialogContext
-} from './chat-settings-dialog.context';
+	getChatSettingsConfigContext,
+	setChatSettingsConfigContext,
+	type ChatSettingsConfigContext
+} from './chat-settings-config.context';
