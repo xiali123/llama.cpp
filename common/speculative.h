@@ -3,6 +3,15 @@
 #include "llama.h"
 #include "common.h"
 
+// common/speculative.h has two interfaces:
+//
+// 1) struct common_speculative with init, begin, draft, accept and print_stats
+//    Simple interface, see examples/speculative/speculative.cpp
+//
+// 2) struct common_speculative_session with struct common_speculative_callback
+//    Complex interface which supports checkpoints, see tools/server/server-context.cpp
+//
+
 struct common_speculative;
 
 // comma separated list of all types
@@ -14,9 +23,15 @@ enum common_speculative_type common_speculative_type_from_name(const std::string
 // convert type to string
 std::string common_speculative_type_to_str(enum common_speculative_type type);
 
+enum common_speculative_compat_type {
+    COMMON_SPECULATIVE_COMPAT_TYPE_NO   = 0,
+    COMMON_SPECULATIVE_COMPAT_TYPE_FULL = 1,
+    COMMON_SPECULATIVE_COMPAT_TYPE_CKPT = 2,
+};
+
 // check if the llama_context is compatible for speculative decoding
 // note: clears the memory of the context
-bool common_speculative_is_compat(llama_context * ctx_tgt);
+common_speculative_compat_type common_speculative_is_compat(llama_context * ctx_tgt);
 
 common_speculative * common_speculative_init(
         common_params_speculative & params,
@@ -34,8 +49,83 @@ llama_tokens common_speculative_draft(
                      const llama_tokens & prompt,
                             llama_token   id_last);
 
+void common_speculative_add_to_batch(
+        common_speculative * spec,
+              llama_batch  & batch,
+        const llama_tokens & draft,
+               llama_token   id_last,
+               llama_pos     pos0,
+               llama_seq_id  seq_id);
+
 // informs the speculative decoder that n_accepted tokens were accepted by the target model
 void common_speculative_accept(common_speculative * spec, uint16_t n_accepted);
 
 // print statistics about the speculative decoding
 void common_speculative_print_stats(const common_speculative * spec);
+
+// callback implemented by the server
+struct common_speculative_callback {
+    virtual ~common_speculative_callback();
+
+    // Creates a checkpoint of the current state of the context.
+    // Returns the size of the checkpoint in bytes.
+    virtual size_t create_checkpoint() = 0;
+
+    // Restore a checkpoint previously created by create_checkpoint().
+    // Returns the size of the restored checkpoint in bytes.
+    virtual size_t restore_checkpoint() = 0;
+};
+
+typedef std::unique_ptr<common_speculative_callback> common_speculative_callback_ptr;
+
+struct common_speculative_accept_response {
+    llama_tokens tokens;
+    size_t       draft_size_initial;
+    bool         skip_acceptance;
+
+    common_speculative_accept_response(llama_tokens t, size_t draft_size_initial, bool skip)
+        : tokens(std::move(t)), draft_size_initial(draft_size_initial), skip_acceptance(skip) {}
+};
+
+// speculative decoding which may use checkpoints to rewind in tokens history
+struct common_speculative_session {
+    common_speculative_session(
+            const common_params_speculative       & params,
+                  common_speculative_callback_ptr   callback,
+                  llama_context                   * ctx_tgt);
+
+    ~common_speculative_session();
+
+    // no implementations available
+    bool fail() const;
+
+    // call once at the beginning of a new generation
+    // some spec implementations use the prompt history to initialize lookup maps
+    void begin(const llama_tokens & prompt_history);
+
+    // do speculative decoding to compute a draft of tokens
+    llama_tokens compute_draft(
+            const llama_tokens & prompt,
+                  llama_token    id_last,
+                  int            n_draft_max);
+
+    void add_to_batch(
+                  llama_batch  & batch,
+            const llama_tokens & draft,
+                  llama_token    id_last,
+                  llama_pos      pos0,
+                  llama_seq_id   seq_id);
+
+    // check if and how far the current draft is accepted
+    common_speculative_accept_response sample_and_accept(common_sampler * smpl, llama_context * ctx);
+
+    const llama_tokens & get_draft() const;
+
+    void print_stats() const;
+
+    void clear();
+
+    private:
+        struct impl;
+        std::unique_ptr<impl> pimpl;
+};
